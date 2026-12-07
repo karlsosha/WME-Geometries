@@ -1,7 +1,7 @@
 "use strict";
 // ==UserScript==
 // @name                WME Geometries
-// @version             2026.05.14.001
+// @version             2026.12.07.001
 // @description         Import geometry files into Waze Map Editor. Supports GeoJSON, GML, WKT, KML and GPX.
 // @match               https://www.waze.com/*/editor*
 // @match               https://www.waze.com/editor*
@@ -23,7 +23,7 @@
 // ==/UserScript==
 /* global WazeWrap */
 /* global turf */
-// import type { SidebarTabName, State, WmeSDK } from "wme-sdk-typings";
+// import type { SidebarTabName, State, AsyncWmeSDK } from "wme-sdk-typings";
 // import * as toGeoJSON from "@tmcw/togeojson";
 // import * as Terraformer from "@terraformer/wkt";
 // import * as turf from "@turf/turf";
@@ -46,7 +46,7 @@ function geometries() {
     const GF_LINK = "https://greasyfork.org/en/scripts/8129-wme-geometries";
     const FORUM_LINK = "https://www.waze.com/discuss/t/script-wme-geometries-v1-7-june-2021/291428/8";
     const GEOMETRIES_UPDATE_NOTES = `<b>FIXED:</b><br>
-    - Draw State Boundary<br>
+    - Support for AsyncWmeSDK<br>
     - Handle Correctly Availability of the Areas Panel<br>
 `;
     // show labels using first attribute that starts or ends with 'name' (case insensitive regexp)
@@ -118,10 +118,13 @@ function geometries() {
             sidepanel.append(geobox);
         }
     }
-    function addGeometriesControls(domId, tabName) {
-        if (tabName === "areas") {
+    function addGeometriesControls(domId, subTabName) {
+        if (subTabName === "areas") {
             const sidepanel = document.getElementById(domId);
-            appendGeoBox(sidepanel);
+            const appendLocation = sidepanel?.lastElementChild;
+            if (appendLocation) {
+                appendGeoBox(sidepanel);
+            }
         }
     }
     // add interface to Settings tab
@@ -129,9 +132,9 @@ function geometries() {
         geobox.style.paddingTop = "6px";
         console.group();
         sdk.Events.on({
-            eventName: "wme-sidebar-tab-opened",
+            eventName: "wme-sidebar-sub-tab-opened",
             eventHandler: (payload) => {
-                addGeometriesControls(payload.domId, payload.tabName);
+                addGeometriesControls(payload.domId, payload.subTabName);
             },
         });
         const geotitle = document.createElement("h4");
@@ -166,7 +169,7 @@ function geometries() {
         loadLayers();
         WazeWrap.Interface.ShowScriptUpdate(GM_info.script.name, GM_info.script.version, GEOMETRIES_UPDATE_NOTES, GF_LINK, FORUM_LINK);
         console.log("WME Geometries is now available....");
-        addGeometriesControls("sidepanel-areas", "areas");
+        addGeometriesControls("sidepanel-your-map", "areas");
         console.groupEnd();
     }
     const layerConfig = {
